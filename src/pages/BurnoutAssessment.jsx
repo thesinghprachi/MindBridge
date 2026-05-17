@@ -8,7 +8,9 @@ import {
   RadarChart,
   ResponsiveContainer,
 } from 'recharts';
-import { getBurnoutResult, saveBurnoutResult } from '../utils/localStorage';
+import { getBurnoutResult } from '../utils/localStorage';
+import { saveBurnoutResultCloud } from '../utils/firestore';
+import { auth } from '../utils/firebase';
 import { trainAndPredict } from '../utils/burnoutML';
 
 const QUESTIONS = [
@@ -68,7 +70,7 @@ const BurnoutAssessment = () => {
     try {
       const prediction = await trainAndPredict(answers);
       const payload = { ...prediction, date: new Date().toISOString() };
-      saveBurnoutResult(payload);
+      saveBurnoutResultCloud(auth.currentUser?.uid, payload);
       setResult(payload);
     } catch (e) {
       setError(e.message || 'Unable to analyze right now.');

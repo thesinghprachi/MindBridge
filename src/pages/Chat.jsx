@@ -4,7 +4,9 @@ import MessageBubble from '../components/MessageBubble';
 import LoadingDots from '../components/LoadingDots';
 import CrisisBar from '../components/CrisisBar';
 import { callClaude } from '../utils/claude';
-import { getBurnoutResult, getChatHistory, getUserProfile, saveChatHistory } from '../utils/localStorage';
+import { getBurnoutResult, getChatHistory, getUserProfile } from '../utils/localStorage';
+import { saveChatHistoryCloud } from '../utils/firestore';
+import { auth } from '../utils/firebase';
 import { isCrisisMessage } from '../utils/crisisDetection';
 
 const formatTime = () => new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
@@ -45,7 +47,7 @@ const Chat = () => {
     }
 
     setMessages(starter);
-    saveChatHistory(starter);
+    saveChatHistoryCloud(auth.currentUser?.uid, starter);
   }, [profile]);
 
   useEffect(() => {
@@ -95,7 +97,7 @@ User profile: ${JSON.stringify(profile)}`;
 
       const updated = [...next, assistantMessage];
       setMessages(updated);
-      saveChatHistory(updated);
+      saveChatHistoryCloud(auth.currentUser?.uid, updated);
     } catch {
       const failMessage = {
         id: crypto.randomUUID(),
@@ -105,7 +107,7 @@ User profile: ${JSON.stringify(profile)}`;
       };
       const updated = [...next, failMessage];
       setMessages(updated);
-      saveChatHistory(updated);
+      saveChatHistoryCloud(auth.currentUser?.uid, updated);
     } finally {
       setLoading(false);
     }

@@ -1,6 +1,8 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Area, AreaChart, CartesianGrid, Line, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
-import { getMoodLogs, saveMoodLog } from '../utils/localStorage';
+import { getMoodLogs } from '../utils/localStorage';
+import { getMoodLogsCloud, saveMoodLogCloud } from '../utils/firestore';
+import { auth } from '../utils/firebase';
 
 const moodFace = (score) => {
   if (score <= 2) return '😢';
@@ -14,6 +16,18 @@ const todayDate = () => new Date().toISOString().slice(0, 10);
 
 const MoodTracker = ({ onToast }) => {
   const [logs, setLogs] = useState(getMoodLogs());
+
+  useEffect(() => {
+    const fetchCloud = async () => {
+      if (auth.currentUser?.uid) {
+        const cloudLogs = await getMoodLogsCloud(auth.currentUser.uid);
+        if (cloudLogs && cloudLogs.length > 0) {
+          setLogs(cloudLogs);
+        }
+      }
+    };
+    fetchCloud();
+  }, []);
   const todayLog = logs.find((entry) => entry.date === todayDate());
   const [score, setScore] = useState(todayLog?.score || 6);
   const [note, setNote] = useState(todayLog?.note || '');
@@ -39,7 +53,7 @@ const MoodTracker = ({ onToast }) => {
   }, [logs, weekly]);
 
   const saveToday = () => {
-    saveMoodLog({ date: todayDate(), score, note });
+    saveMoodLogCloud(auth.currentUser?.uid, { date: todayDate(), score, note });
     setLogs(getMoodLogs());
     onToast('Mood logged! 💙');
   };
